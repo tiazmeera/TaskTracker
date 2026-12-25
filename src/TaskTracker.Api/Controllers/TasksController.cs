@@ -4,18 +4,25 @@ using Microsoft.EntityFrameworkCore;
 using TaskTracker.Api.Dtos;
 using TaskTracker.Domain.Entities;
 using TaskTracker.Infrastructure.Data;
+using TaskTracker.Domain.Notifications;
 
 namespace TaskTracker.Api.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api")]
 public class TasksController : ControllerBase
 {
     private readonly AppDbContext _db;
+    private readonly INotificationPublisher _notifications;
+    private readonly ILogger<TasksController> _logger;
 
-    public TasksController(AppDbContext db)
+    public TasksController(
+        AppDbContext db, INotificationPublisher notifications, ILogger<TasksController> logger)
     {
         _db = db;
+        _notifications = notifications;
+        _logger = logger;
     }
 
     [HttpGet("projects/{projectId:int}/tasks")]
@@ -57,6 +64,7 @@ public class TasksController : ControllerBase
 
         _db.Tasks.Add(task);
         await _db.SaveChangesAsync(ct);
+        await NotifyAsync("TaskCreated", task);
 
         return CreatedAtAction(nameof(GetById), new { id = task.Id }, ToDto(task));
     }
@@ -68,11 +76,16 @@ public class TasksController : ControllerBase
         if (task is null)
             return NotFound();
 
+        var oldStatus = task.Status;
+
         task.Title = request.Title.Trim();
         task.Description = request.Description;
         task.DueDate = request.DueDate;
         task.Status = request.Status!.Value;
         await _db.SaveChangesAsync(ct);
+        
+        if (task.Status != oldStatus)
+            await NotifyAsync("TaskStatusChanged", task);
 
         return ToDto(task);
     }
@@ -83,9 +96,14 @@ public class TasksController : ControllerBase
         var task = await _db.Tasks.FirstOrDefaultAsync(t => t.Id == id, ct);
         if (task is null)
             return NotFound();
+        
+        var oldStatus = task.Status;
 
         task.Status = request.Status!.Value;
         await _db.SaveChangesAsync(ct);
+
+        if (task.Status != oldStatus)
+            await NotifyAsync("TaskStatusChanged", task);
 
         return ToDto(task);
     }
@@ -102,6 +120,21 @@ public class TasksController : ControllerBase
         await _db.SaveChangesAsync(ct);
 
         return NoContent();
+    }
+
+    private async Task NotifyAsync(string eventType, TaskItem task)
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await _notifications.PublishAsync(
+                new TaskNotification(eventType, task.Id, task.ProjectId, task.Title, task.Status, DateTime.UtcNow),
+                cts.Token);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to publish {EventType} for task {TaskId}", eventType, task.Id);
+        }
     }
 
     private static TaskDto ToDto(TaskItem t) =>

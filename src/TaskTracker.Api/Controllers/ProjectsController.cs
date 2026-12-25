@@ -3,9 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using TaskTracker.Api.Dtos;
 using TaskTracker.Domain.Entities;
 using TaskTracker.Infrastructure.Data;
+using Microsoft.AspNetCore.Authorization;
 
 namespace TaskTracker.Api.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/projects")]
 public class ProjectsController : ControllerBase

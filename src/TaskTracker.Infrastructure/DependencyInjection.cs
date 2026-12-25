@@ -8,6 +8,8 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using TaskTracker.Infrastructure.Auth;
+using TaskTracker.Domain.Notifications;
+using TaskTracker.Infrastructure.Notifications;
 
 namespace TaskTracker.Infrastructure;
 
@@ -43,6 +45,8 @@ public static class DependencyInjection
             });
 
         services.AddAuthorization();
+
+        services.AddSingleton<INotificationPublisher, LoggingNotificationPublisher>();
 
         return services;
     }
