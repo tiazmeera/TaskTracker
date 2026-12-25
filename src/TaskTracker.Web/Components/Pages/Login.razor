@@ -8,28 +8,30 @@
 
 <PageTitle>Login</PageTitle>
 
-<h1>Login</h1>
+<div class="card login">
+    <h1>Task Tracker</h1>
 
-<EditForm Model="Input" OnValidSubmit="HandleLogin" FormName="login">
-    <DataAnnotationsValidator />
-    <ValidationSummary />
+    <EditForm Model="Input" OnValidSubmit="HandleLogin" FormName="login">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
 
-    <p>
-        <label for="username">Username</label><br />
-        <InputText id="username" @bind-Value="Input.Username" autocomplete="username" />
-    </p>
-    <p>
-        <label for="password">Password</label><br />
-        <InputText id="password" type="password" @bind-Value="Input.Password" autocomplete="current-password" />
-    </p>
+        <div class="field">
+            <label for="username">Username</label>
+            <InputText id="username" @bind-Value="Input.Username" autocomplete="username" />
+        </div>
+        <div class="field">
+            <label for="password">Password</label>
+            <InputText id="password" type="password" @bind-Value="Input.Password" autocomplete="current-password" />
+        </div>
 
-    @if (_error is not null)
-    {
-        <p role="alert">@_error</p>
-    }
+        @if (_error is not null)
+        {
+            <p class="alert" role="alert">@_error</p>
+        }
 
-    <button type="submit">Login</button>
-</EditForm>
+        <button type="submit">Login</button>
+    </EditForm>
+</div>
 
 @code {
     private string? _error;
