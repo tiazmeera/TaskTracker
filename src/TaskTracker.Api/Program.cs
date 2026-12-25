@@ -1,5 +1,6 @@
 using TaskTracker.Infrastructure;
 using System.Text.Json.Serialization;
+using TaskTracker.Infrastructure.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,6 +24,11 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+    using var scope = app.Services.CreateScope();
+    var seeder = scope.ServiceProvider.GetRequiredService<UserSeeder>();
+    var seedUsers = app.Configuration.GetSection("SeedUsers").Get<List<SeedUser>>() ?? [];
+    await seeder.SeedAsync(seedUsers);
+
 }
 
 app.UseHttpsRedirection();

@@ -11,6 +11,7 @@ public class AppDbContext : DbContext
 
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<TaskItem> Tasks => Set<TaskItem>();
+    public DbSet<User> Users => Set<User>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -30,6 +31,13 @@ public class AppDbContext : DbContext
                 .HasForeignKey(t => t.ProjectId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.Property(u => u.Username).HasMaxLength(50);
+            entity.HasIndex(u => u.Username).IsUnique();
+        });
+
 
         SeedData.Apply(modelBuilder);
     }
