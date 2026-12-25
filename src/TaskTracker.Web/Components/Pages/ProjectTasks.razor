@@ -1,131 +1,46 @@
 ﻿@page "/projects/{ProjectId:int}"
 @attribute [Authorize]
-@rendermode @(new InteractiveServerRenderMode(prerender: false))
-@using System.ComponentModel.DataAnnotations
 @inject ApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Tasks</PageTitle>
+<PageTitle>@(_project?.Name ?? "Project") - Task Tracker</PageTitle>
 
-<p><a href="/">Back to projects</a></p>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Projects</a></nav>
 
-<h1>Tasks</h1>
-
-@if (_error is not null)
+@if (_project is null)
 {
     <p class="alert" role="alert">@_error</p>
 }
-
-@if (_tasks is null)
-{
-    @if (_error is null)
-    {
-        <p class="muted">Loading...</p>
-    }
-}
 else
 {
-    @if (_tasks.Count == 0)
-    {
-        <p class="muted">No tasks yet. Add the first one below.</p>
-    }
-    else
-    {
-        <ul class="card tasks">
-            @foreach (var task in _tasks)
-            {
-                <li @key="task.Id">
-                    <div>
-                        <strong>@task.Title</strong>
-                        @if (!string.IsNullOrWhiteSpace(task.Description))
-                        {
-                            <br /><span class="muted">@task.Description</span>
-                        }
-                    </div>
-                    <select class="status status-@task.Status" aria-label="Status for @task.Title" disabled="@_busy"
-                            @bind:get="task.Status"
-                            @bind:set="status => ChangeStatus(task.Id, status)">
-                        <option value="Todo">To do</option>
-                        <option value="InProgress">In progress</option>
-                        <option value="Done">Done</option>
-                    </select>
-                </li>
-            }
-        </ul>
-    }
+    <h1>@_project.Name</h1>
+    <p class="muted">@_project.Description</p>
 
-    <section class="card task-form">
-        <h2>Add task</h2>
-
-        <EditForm Model="_form" OnValidSubmit="AddTask">
-            <DataAnnotationsValidator />
-            <ValidationSummary />
-
-            <div class="field">
-                <label for="title">Title</label>
-                <InputText id="title" @bind-Value="_form.Title" />
-            </div>
-            <div class="field">
-                <label for="description">Description (optional)</label>
-                <InputTextArea id="description" @bind-Value="_form.Description" />
-            </div>
-
-            <button type="submit" disabled="@_busy">Add task</button>
-        </EditForm>
-    </section>
+    <TaskBoard ProjectId="ProjectId" @rendermode="new InteractiveServerRenderMode(prerender: false)" />
 }
 
 @code {
     [Parameter]
     public int ProjectId { get; set; }
 
-    private List<TaskModel>? _tasks;
-    private TaskForm _form = new();
+    private ProjectModel? _project;
     private string? _error;
-    private bool _busy;
 
-    protected override Task OnInitializedAsync() => RunAsync(() => Task.CompletedTask);
-
-    private Task AddTask() => RunAsync(async () =>
+    protected override async Task OnInitializedAsync()
     {
-        await Api.AddTaskAsync(ProjectId, _form.Title, _form.Description);
-        _form = new TaskForm();
-    });
-
-    private Task ChangeStatus(int taskId, string status) =>
-        RunAsync(() => Api.UpdateTaskStatusAsync(taskId, status));
-
-    private async Task RunAsync(Func<Task> action)
-    {
-        _busy = true;
-        _error = null;
         try
         {
-            await action();
-            _tasks = await Api.GetTasksAsync(ProjectId);
+            _project = await Api.GetProjectAsync(ProjectId);
         }
         catch (UnauthorizedAccessException)
         {
-            Nav.NavigateTo("/login", forceLoad: true);
+            Nav.NavigateTo("/login");
         }
         catch (HttpRequestException ex)
         {
             _error = ex.StatusCode == System.Net.HttpStatusCode.NotFound
-                ? "Not found."
-                : "Something went wrong. Please try again.";
+                ? "This project does not exist."
+                : "Could not load the project. Please try again.";
         }
-        finally
-        {
-            _busy = false;
-        }
-    }
-
-    private class TaskForm
-    {
-        [Required, StringLength(200)]
-        public string Title { get; set; } = string.Empty;
-
-        [StringLength(1000)]
-        public string? Description { get; set; }
     }
 }

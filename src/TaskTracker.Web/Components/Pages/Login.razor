@@ -6,31 +6,39 @@
 @inject ApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Login</PageTitle>
+<PageTitle>Log in - Task Tracker</PageTitle>
 
-<div class="card login">
-    <h1>Task Tracker</h1>
+<div class="login">
+    <section class="login-intro">
+        <span class="brand"><span class="mark" aria-hidden="true"></span>Task Tracker</span>
+        <p>See what is planned, what is moving, and what is done.</p>
+    </section>
 
-    <EditForm Model="Input" OnValidSubmit="HandleLogin" FormName="login">
-        <DataAnnotationsValidator />
-        <ValidationSummary />
+    <section class="login-form">
+        <h1>Log in</h1>
 
-        <div class="field">
-            <label for="username">Username</label>
-            <InputText id="username" @bind-Value="Input.Username" autocomplete="username" />
-        </div>
-        <div class="field">
-            <label for="password">Password</label>
-            <InputText id="password" type="password" @bind-Value="Input.Password" autocomplete="current-password" />
-        </div>
+        <EditForm Model="Input" OnValidSubmit="HandleLogin" FormName="login">
+            <DataAnnotationsValidator />
 
-        @if (_error is not null)
-        {
-            <p class="alert" role="alert">@_error</p>
-        }
+            @if (_error is not null)
+            {
+                <p class="alert" role="alert">@_error</p>
+            }
 
-        <button type="submit">Login</button>
-    </EditForm>
+            <div class="field">
+                <label for="username">Username</label>
+                <InputText id="username" @bind-Value="Input.Username" autocomplete="username" />
+                <ValidationMessage For="() => Input.Username" />
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <InputText id="password" type="password" @bind-Value="Input.Password" autocomplete="current-password" />
+                <ValidationMessage For="() => Input.Password" />
+            </div>
+
+            <button type="submit">Log in</button>
+        </EditForm>
+    </section>
 </div>
 
 @code {

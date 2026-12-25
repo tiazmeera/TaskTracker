@@ -1,11 +1,15 @@
 ﻿@inherits LayoutComponentBase
+@using System.Security.Claims
 
 <AuthorizeView>
     <header class="topbar">
-        <a class="brand" href="/">Task Tracker</a>
+        <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Task Tracker</a>
         <form method="post" action="/logout">
-            <span class="muted">@context.User.Identity?.Name</span>
-            <button type="submit" class="secondary">Logout</button>
+            <span class="who">
+                <strong>@context.User.Identity?.Name</strong>
+                <span class="role">@context.User.FindFirst(ClaimTypes.Role)?.Value</span>
+            </span>
+            <button type="submit" class="quiet">Log out</button>
         </form>
     </header>
 </AuthorizeView>

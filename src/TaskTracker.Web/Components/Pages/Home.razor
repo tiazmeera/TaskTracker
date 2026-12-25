@@ -3,9 +3,15 @@
 @inject ApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>Projects</PageTitle>
+<PageTitle>Projects - Task Tracker</PageTitle>
 
-<h1>Projects</h1>
+<div class="page-head">
+    <h1>Projects</h1>
+    @if (_projects.Count > 0)
+    {
+        <p class="muted">@_projects.Sum(p => p.DoneCount) of @_projects.Sum(p => p.TaskCount) tasks done</p>
+    }
+</div>
 
 @if (_error is not null)
 {
@@ -13,20 +19,27 @@
 }
 else if (_projects.Count == 0)
 {
-    <p class="muted">No projects yet.</p>
+    <p class="empty">No projects yet.</p>
 }
 else
 {
-    <div class="projects">
+    <ul class="projects">
         @foreach (var project in _projects)
         {
-            <a class="card project" href="projects/@project.Id">
-                <strong>@project.Name</strong>
-                <span class="muted">@project.Description</span>
-                <span>@project.TaskCount @(project.TaskCount == 1 ? "task" : "tasks")</span>
-            </a>
+            <li>
+                <a href="projects/@project.Id">
+                    <span class="project-name">
+                        <strong>@project.Name</strong>
+                        <span class="muted">@project.Description</span>
+                    </span>
+                    <span class="project-progress">
+                        <span>@project.DoneCount of @project.TaskCount done</span>
+                        <progress value="@project.DoneCount" max="@Math.Max(project.TaskCount, 1)" aria-hidden="true"></progress>
+                    </span>
+                </a>
+            </li>
         }
-    </div>
+    </ul>
 }
 
 @code {

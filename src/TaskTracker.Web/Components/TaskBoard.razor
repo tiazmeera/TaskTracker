@@ -1,0 +1,202 @@
+﻿@using System.ComponentModel.DataAnnotations
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+@if (_tasks is not null)
+{
+    <div class="board-bar">
+        <p class="muted">@_tasks.Count(t => t.Status == "Done") of @_tasks.Count done</p>
+        @if (!_adding)
+        {
+            <button type="button" @onclick="() => _adding = true">New task</button>
+        }
+    </div>
+}
+
+@if (_error is not null)
+{
+    <p class="alert" role="alert">@_error</p>
+}
+<p class="sr-only" role="status">@_notice</p>
+
+@if (_adding)
+{
+    <section class="new-task" aria-labelledby="new-task-title">
+        <h2 id="new-task-title">New task</h2>
+        <EditForm Model="_form" OnValidSubmit="AddTask">
+            <DataAnnotationsValidator />
+
+            <div class="field-row">
+                <div class="field">
+                    <label for="title">Title</label>
+                    <InputText id="title" @bind-Value="_form.Title" />
+                    <ValidationMessage For="() => _form.Title" />
+                </div>
+                <div class="field">
+                    <label for="due">Due date (optional)</label>
+                    <InputDate id="due" @bind-Value="_form.DueDate" />
+                    <ValidationMessage For="() => _form.DueDate" />
+                </div>
+            </div>
+            <div class="field">
+                <label for="description">Description (optional)</label>
+                <InputTextArea id="description" @bind-Value="_form.Description" />
+                <ValidationMessage For="() => _form.Description" />
+            </div>
+
+            <button type="submit" disabled="@_busy">Add task</button>
+            <button type="button" class="quiet" @onclick="CloseForm">Cancel</button>
+        </EditForm>
+    </section>
+}
+
+@if (_tasks is null)
+{
+    @if (_error is null)
+    {
+        <p class="muted">Loading...</p>
+    }
+}
+else
+{
+    <div class="board">
+        @foreach (var column in Columns)
+        {
+            var tasks = _tasks.Where(t => t.Status == column.Status).ToList();
+
+            <section class="column column-@column.Status" aria-label="@column.Label">
+                <h2>@column.Label <span class="count">@tasks.Count</span></h2>
+
+                @if (tasks.Count == 0)
+                {
+                    <p class="empty">No tasks</p>
+                }
+
+                <ul>
+                    @foreach (var task in tasks)
+                    {
+                        <li class="task" @key="task.Id">
+                            <h3>@task.Title</h3>
+                            @if (!string.IsNullOrWhiteSpace(task.Description))
+                            {
+                                <p>@task.Description</p>
+                            }
+                            @if (task.DueDate is { } due)
+                            {
+                                <p class="due @(IsOverdue(task) ? "overdue" : "")">
+                                    @(IsOverdue(task) ? "Overdue, was due" : "Due") @due.ToString("d MMM yyyy")
+                                </p>
+                            }
+
+                            <div class="task-actions">
+                                <select aria-label="Status for @task.Title" disabled="@_busy"
+                                        @bind:get="task.Status"
+                                        @bind:set="status => ChangeStatus(task, status)">
+                                    @foreach (var option in Columns)
+                                    {
+                                        <option value="@option.Status">@option.Label</option>
+                                    }
+                                </select>
+
+                                <AuthorizeView Roles="Admin">
+                                    @if (_confirmDeleteId == task.Id)
+                                    {
+                                        <button type="button" class="danger" disabled="@_busy" @onclick="() => DeleteTask(task)">Confirm delete</button>
+                                        <button type="button" class="quiet" @onclick="() => _confirmDeleteId = null">Keep</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="quiet" aria-label="Delete @task.Title" @onclick="() => _confirmDeleteId = task.Id">Delete</button>
+                                    }
+                                </AuthorizeView>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    </div>
+}
+
+@code {
+    private static readonly (string Status, string Label)[] Columns =
+        [("Todo", "To do"), ("InProgress", "In progress"), ("Done", "Done")];
+
+    [Parameter, EditorRequired]
+    public int ProjectId { get; set; }
+
+    private List<TaskModel>? _tasks;
+    private TaskForm _form = new();
+    private string? _error;
+    private string? _notice;
+    private int? _confirmDeleteId;
+    private bool _adding;
+    private bool _busy;
+
+    protected override Task OnInitializedAsync() => RunAsync(() => Task.CompletedTask);
+
+    private Task AddTask() => RunAsync(async () =>
+    {
+        await Api.AddTaskAsync(ProjectId, _form.Title, _form.Description, _form.DueDate);
+        _notice = $"{_form.Title} added.";
+        CloseForm();
+    });
+
+    private Task ChangeStatus(TaskModel task, string status) => RunAsync(async () =>
+    {
+        await Api.UpdateTaskStatusAsync(task.Id, status);
+        _notice = $"{task.Title} moved to {Columns.First(c => c.Status == status).Label}.";
+    });
+
+    private Task DeleteTask(TaskModel task) => RunAsync(async () =>
+    {
+        await Api.DeleteTaskAsync(task.Id);
+        _notice = $"{task.Title} deleted.";
+    });
+
+    private void CloseForm()
+    {
+        _form = new TaskForm();
+        _adding = false;
+    }
+
+    private static bool IsOverdue(TaskModel task) =>
+        task.Status != "Done" && task.DueDate < DateTime.Today;
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        _confirmDeleteId = null;
+        try
+        {
+            await action();
+            _tasks = await Api.GetTasksAsync(ProjectId);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Nav.NavigateTo("/login", forceLoad: true);
+        }
+        catch (HttpRequestException ex)
+        {
+            _error = ex.StatusCode == System.Net.HttpStatusCode.NotFound
+                ? "Not found."
+                : "Something went wrong. Please try again.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private class TaskForm
+    {
+        [Required, StringLength(200)]
+        public string Title { get; set; } = string.Empty;
+
+        [StringLength(1000)]
+        public string? Description { get; set; }
+
+        public DateTime? DueDate { get; set; }
+    }
+}

@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 namespace TaskTracker.Web.Services;
 
 public record LoginResult(string Token, DateTime ExpiresAt, string Username, string Role);
-public record ProjectModel(int Id, string Name, string? Description, int TaskCount);
+public record ProjectModel(int Id, string Name, string? Description, int TaskCount, int DoneCount);
 public record TaskModel(int Id, string Title, string? Description, string Status, DateTime? DueDate);
 
 public class ApiClient
@@ -35,22 +35,33 @@ public class ApiClient
         return await response.Content.ReadFromJsonAsync<List<ProjectModel>>() ?? [];
     }
 
+    public async Task<ProjectModel?> GetProjectAsync(int projectId)
+    {
+        using var response = await SendAsync(HttpMethod.Get, $"api/projects/{projectId}");
+        return await response.Content.ReadFromJsonAsync<ProjectModel>();
+    }
+
     public async Task<List<TaskModel>> GetTasksAsync(int projectId)
     {
         using var response = await SendAsync(HttpMethod.Get, $"api/projects/{projectId}/tasks");
         return await response.Content.ReadFromJsonAsync<List<TaskModel>>() ?? [];
     }
 
-    public async Task AddTaskAsync(int projectId, string title, string? description)
+    public async Task AddTaskAsync(int projectId, string title, string? description, DateTime? dueDate)
     {
         using var response = await SendAsync(
-            HttpMethod.Post, $"api/projects/{projectId}/tasks", new { title, description });
+            HttpMethod.Post, $"api/projects/{projectId}/tasks", new { title, description, dueDate });
     }
 
     public async Task UpdateTaskStatusAsync(int taskId, string status)
     {
         using var response = await SendAsync(
             HttpMethod.Patch, $"api/tasks/{taskId}/status", new { status });
+    }
+
+    public async Task DeleteTaskAsync(int taskId)
+    {
+        using var response = await SendAsync(HttpMethod.Delete, $"api/tasks/{taskId}");
     }
 
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, object? body = null)
