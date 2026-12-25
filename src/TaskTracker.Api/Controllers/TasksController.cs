@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TaskTracker.Api.Dtos;
 using TaskTracker.Domain.Entities;
@@ -89,6 +90,7 @@ public class TasksController : ControllerBase
         return ToDto(task);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpDelete("tasks/{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
