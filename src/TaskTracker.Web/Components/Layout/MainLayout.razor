@@ -1,6 +1,15 @@
 ﻿@inherits LayoutComponentBase
 
-@Body
+<AuthorizeView>
+    <form method="post" action="/logout">
+        Logged in as <strong>@context.User.Identity?.Name</strong>
+        <button type="submit">Logout</button>
+    </form>
+</AuthorizeView>
+
+<main>
+    @Body
+</main>
 
 <div id="blazor-error-ui">
     An unhandled error has occurred.
