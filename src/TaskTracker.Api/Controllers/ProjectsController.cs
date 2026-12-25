@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using TaskTracker.Api.Dtos;
 using TaskTracker.Domain.Entities;
+using TaskTracker.Domain.Enums;
 using TaskTracker.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 
@@ -24,7 +25,8 @@ public class ProjectsController : ControllerBase
     {
         return await _db.Projects
             .OrderBy(p => p.Name)
-            .Select(p => new ProjectDto(p.Id, p.Name, p.Description, p.CreatedAt, p.Tasks.Count))
+            .Select(p => new ProjectDto(p.Id, p.Name, p.Description, p.CreatedAt,
+                p.Tasks.Count, p.Tasks.Count(t => t.Status == TaskItemStatus.Done)))
             .ToListAsync(ct);
     }
 
@@ -33,7 +35,8 @@ public class ProjectsController : ControllerBase
     {
         var project = await _db.Projects
             .Where(p => p.Id == id)
-            .Select(p => new ProjectDto(p.Id, p.Name, p.Description, p.CreatedAt, p.Tasks.Count))
+            .Select(p => new ProjectDto(p.Id, p.Name, p.Description, p.CreatedAt,
+                p.Tasks.Count, p.Tasks.Count(t => t.Status == TaskItemStatus.Done)))
             .FirstOrDefaultAsync(ct);
 
         return project is null ? NotFound() : project;
@@ -52,7 +55,7 @@ public class ProjectsController : ControllerBase
         _db.Projects.Add(project);
         await _db.SaveChangesAsync(ct);
 
-        var dto = new ProjectDto(project.Id, project.Name, project.Description, project.CreatedAt, 0);
+        var dto = new ProjectDto(project.Id, project.Name, project.Description, project.CreatedAt, 0, 0);
         return CreatedAtAction(nameof(GetById), new { id = project.Id }, dto);
     }
 }

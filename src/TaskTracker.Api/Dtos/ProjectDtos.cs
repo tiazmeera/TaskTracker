@@ -2,7 +2,7 @@
 
 namespace TaskTracker.Api.Dtos;
 
-public record ProjectDto(int Id, string Name, string? Description, DateTime CreatedAt, int TaskCount);
+public record ProjectDto(int Id, string Name, string? Description, DateTime CreatedAt, int TaskCount, int DoneCount);
 
 public record CreateProjectRequest
 {
