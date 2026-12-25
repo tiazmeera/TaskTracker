@@ -45,6 +45,22 @@ namespace TaskTracker.Infrastructure.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Projects");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "Refresh the company website",
+                            Name = "Website Redesign"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "First release of the mobile app",
+                            Name = "Mobile App"
+                        });
                 });
 
             modelBuilder.Entity("TaskTracker.Domain.Entities.TaskItem", b =>
@@ -81,6 +97,40 @@ namespace TaskTracker.Infrastructure.Data.Migrations
                     b.HasIndex("ProjectId");
 
                     b.ToTable("Tasks");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ProjectId = 1,
+                            Status = 2,
+                            Title = "Design homepage mockup"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ProjectId = 1,
+                            Status = 1,
+                            Title = "Build contact form"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ProjectId = 2,
+                            Status = 0,
+                            Title = "Set up login screen"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ProjectId = 2,
+                            Status = 0,
+                            Title = "Write release notes"
+                        });
                 });
 
             modelBuilder.Entity("TaskTracker.Domain.Entities.TaskItem", b =>

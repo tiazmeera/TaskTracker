@@ -30,5 +30,7 @@ public class AppDbContext : DbContext
                 .HasForeignKey(t => t.ProjectId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+
+        SeedData.Apply(modelBuilder);
     }
 }
